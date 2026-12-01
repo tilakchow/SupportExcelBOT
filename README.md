@@ -2,6 +2,14 @@
 
 Deterministic, in-memory Python + Streamlit web tool for cleaning school ERP fee-upload Excel sheets (`UPLOAD FEES` / `FEES UPLOAD`).
 
+## Why I Built This (The Story)
+
+At our school ERP company, our support team used to receive raw fee-upload workbooks from schools and colleges with hundreds of rows, merged receipt cells, blank admission numbers on continuation rows, inconsistent fee head prefixes, mixed date formats, and empty separator rows between student blocks.
+
+Cleaning a single workbook manually in Excel meant tediously unmerging cells one by one, carefully dragging down `AdmissionNo` without accidentally crossing into the next student's block, fixing `FeeHeadName` strings, reformatting dates, deleting gap rows, and double-checking totals by hand — every single time before uploading to the ERP. It was slow, exhausting, and error-prone for the support team.
+
+So I built **ExcelBOT** for them: a zero-setup, offline, deterministic tool where anyone on the support team can simply drop in the raw `.xlsx` sheet, verify that `Total Amount` and student counts match with zero guesswork, and download a ready-to-upload file in seconds.
+
 ## Features
 - **In-memory processing only**: Uploaded workbooks are never written to disk or sent to any external service.
 - **Merged-cell handling first**: Unmerges all merged ranges (`ReceiptDate`, `ModeOfPayment`, `Remarks`, or any other merged range) via `openpyxl` and copies the top-left value into every cell.
