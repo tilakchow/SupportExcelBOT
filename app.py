@@ -29,14 +29,28 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-load_styles()
-
 if "uploader_key" not in st.session_state:
     st.session_state["uploader_key"] = 0
 if "downloaded" not in st.session_state:
     st.session_state["downloaded"] = False
 if "last_result" not in st.session_state:
     st.session_state["last_result"] = None
+
+with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center"):
+    selected_theme = st.segmented_control(
+        "Appearance",
+        options=["Dark", "Light"],
+        default="Dark",
+        required=True,
+        format_func=lambda opt: (
+            ":material/dark_mode: Dark" if opt == "Dark" else ":material/light_mode: Light"
+        ),
+        key="theme_mode",
+        label_visibility="collapsed",
+    )
+
+active_theme = selected_theme or "Dark"
+load_styles(theme=active_theme)
 
 
 def _reset_session() -> None:

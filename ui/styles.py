@@ -4,30 +4,182 @@ from __future__ import annotations
 
 import streamlit as st
 
-CUSTOM_CSS = """
-<style>
+_DARK_THEME_CSS = """
 :root {
+    --eb-bg: #0B1120;
+    --eb-surface: #111827;
+    --eb-card: #162032;
+    --eb-text: #F1F5F9;
+    --eb-muted: #94A3B8;
+    --eb-border: #243247;
+    --eb-primary: #3B82F6;
+    --eb-primary-text: #93C5FD;
+    --eb-primary-soft: rgba(59, 130, 246, 0.16);
+    --eb-success: #22C55E;
+    --eb-success-text: #4ADE80;
+    --eb-success-bg: rgba(34, 197, 94, 0.13);
+    --eb-success-border: rgba(74, 222, 128, 0.35);
+    --eb-warning: #F59E0B;
+    --eb-warning-text: #FCD34D;
+    --eb-warning-bg: rgba(245, 158, 11, 0.13);
+    --eb-warning-border: rgba(251, 191, 36, 0.35);
+    --eb-danger: #EF4444;
+    --eb-danger-text: #FCA5A5;
+    --eb-danger-bg: rgba(239, 68, 68, 0.14);
+    --eb-danger-border: rgba(248, 113, 113, 0.38);
+    --eb-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.25);
+    --eb-radius: 12px;
+}
+"""
+
+_LIGHT_THEME_CSS = """
+:root {
+    --eb-bg: #FFFFFF;
+    --eb-surface: #F8FAFC;
+    --eb-card: #FFFFFF;
+    --eb-text: #0F172A;
+    --eb-muted: #475569;
+    --eb-border: #E2E8F0;
     --eb-primary: #2563EB;
-    --eb-primary-dark: #1E40AF;
+    --eb-primary-text: #1D4ED8;
     --eb-primary-soft: rgba(37, 99, 235, 0.10);
     --eb-success: #16A34A;
+    --eb-success-text: #15803D;
     --eb-success-bg: rgba(22, 163, 74, 0.10);
     --eb-success-border: rgba(22, 163, 74, 0.32);
     --eb-warning: #D97706;
+    --eb-warning-text: #B45309;
     --eb-warning-bg: rgba(217, 119, 6, 0.10);
     --eb-warning-border: rgba(217, 119, 6, 0.32);
     --eb-danger: #DC2626;
-    --eb-danger-bg: rgba(220, 38, 38, 0.10);
+    --eb-danger-text: #B91C1C;
+    --eb-danger-bg: rgba(220, 38, 38, 0.09);
     --eb-danger-border: rgba(220, 38, 38, 0.32);
-    --eb-surface: var(--secondary-background-color, #F8FAFC);
-    --eb-card: var(--background-color, #FFFFFF);
-    --eb-text: var(--text-color, #0F172A);
-    --eb-muted: color-mix(in srgb, var(--text-color, #0F172A) 62%, transparent);
-    --eb-border: color-mix(in srgb, var(--text-color, #0F172A) 13%, transparent);
     --eb-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 18px rgba(15, 23, 42, 0.04);
     --eb-radius: 12px;
 }
 
+/* Override Streamlit's dark base variables cleanly when user switches to Light mode */
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    color-scheme: light !important;
+}
+
+.stApp p, .stApp label, .stApp small,
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary span,
+[data-testid="stTabs"] button[role="tab"],
+[data-testid="stTabs"] button[role="tab"] p {
+    color: #0F172A !important;
+}
+
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primary"] *,
+[data-testid="stDownloadButton"] button,
+[data-testid="stDownloadButton"] button * {
+    color: #FFFFFF !important;
+}
+
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] *,
+[data-testid="stFileUploader"] small {
+    color: #475569 !important;
+}
+
+[data-testid="stFileUploader"],
+[data-testid="stStatusWidget"] {
+    background-color: #F8FAFC !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+[data-testid="stExpander"],
+[data-testid="stExpander"] details {
+    background-color: #F8FAFC !important;
+    border-color: #E2E8F0 !important;
+    border-radius: 12px !important;
+    color: #0F172A !important;
+}
+
+[data-testid="stFileUploaderDropzone"] button,
+[data-testid="stBaseButton-secondary"] {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    border-color: #CBD5E1 !important;
+}
+
+[data-testid="stBaseButton-secondary"] * {
+    color: #0F172A !important;
+}
+
+[data-testid="stButtonGroup"] [role="radiogroup"] {
+    background-color: #F1F5F9 !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 10px !important;
+}
+
+[data-testid="stButtonGroup"] button[data-variant="segmented_control"] {
+    background-color: #F1F5F9 !important;
+    color: #334155 !important;
+    border-color: #CBD5E1 !important;
+}
+
+[data-testid="stButtonGroup"] button[data-variant="segmented_control"] * {
+    color: #334155 !important;
+}
+
+[data-testid="stButtonGroup"] button[data-variant="segmented_control"][aria-checked="true"],
+[data-testid="stButtonGroup"] button[data-variant="segmented_control"][data-selected="true"] {
+    background-color: #2563EB !important;
+    color: #FFFFFF !important;
+    border-color: #2563EB !important;
+}
+
+[data-testid="stButtonGroup"] button[data-variant="segmented_control"][aria-checked="true"] *,
+[data-testid="stButtonGroup"] button[data-variant="segmented_control"][data-selected="true"] * {
+    color: #FFFFFF !important;
+}
+
+[data-testid="stTextInput"] input {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    border-color: #CBD5E1 !important;
+}
+
+[data-testid="stFileUploaderFile"],
+[data-testid="stFileUploaderFile"] > div {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    border-radius: 8px !important;
+}
+
+[data-testid="stFileUploaderFileName"] {
+    color: #0F172A !important;
+}
+
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"],
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] p {
+    color: #2563EB !important;
+}
+
+[data-testid="stDataFrame"] {
+    filter: invert(0.92) hue-rotate(180deg);
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+[data-testid="stJson"] {
+    background-color: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 10px !important;
+    padding: 0.75rem !important;
+    filter: invert(0.93) hue-rotate(180deg);
+}
+"""
+
+_COMMON_CSS = """
 /* Hide default Streamlit chrome (header bar, menu, deploy button, footer) */
 #MainMenu,
 footer,
@@ -41,14 +193,23 @@ header[data-testid="stHeader"],
 
 .stApp {
     font-family: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--eb-bg);
+    color: var(--eb-text);
 }
 
 [data-testid="stMainBlockContainer"],
 .stMainBlockContainer,
 .block-container {
     max-width: 1120px;
-    padding-top: 2rem !important;
+    padding-top: 1.5rem !important;
     padding-bottom: 2.5rem !important;
+}
+
+/* Compact top bar for theme toggle */
+.eb-topbar-label {
+    font-size: 0.78rem;
+    color: var(--eb-muted);
+    font-weight: 500;
 }
 
 /* Hero header */
@@ -76,12 +237,12 @@ header[data-testid="stHeader"],
     width: 46px;
     height: 46px;
     border-radius: 12px;
-    background: linear-gradient(135deg, #1E40AF 0%, #2563EB 100%);
+    background: linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
 }
 
 .eb-title {
@@ -126,14 +287,14 @@ header[data-testid="stHeader"],
 .eb-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.38rem;
-    padding: 0.3rem 0.72rem;
+    gap: 0.4rem;
+    padding: 0.32rem 0.74rem;
     border-radius: 999px;
     font-size: 0.78rem;
     font-weight: 600;
-    color: color-mix(in srgb, var(--eb-primary) 72%, var(--eb-text));
+    color: var(--eb-primary-text);
     background: var(--eb-primary-soft);
-    border: 1px solid color-mix(in srgb, var(--eb-primary) 24%, transparent);
+    border: 1px solid rgba(59, 130, 246, 0.28);
     white-space: nowrap;
 }
 
@@ -176,7 +337,7 @@ header[data-testid="stHeader"],
 
 .eb-step.is-active {
     background: var(--eb-primary-soft);
-    border-color: color-mix(in srgb, var(--eb-primary) 45%, transparent);
+    border-color: rgba(59, 130, 246, 0.45);
     color: var(--eb-text);
     font-weight: 600;
 }
@@ -198,7 +359,7 @@ header[data-testid="stHeader"],
     font-size: 0.78rem;
     font-weight: 700;
     flex-shrink: 0;
-    background: color-mix(in srgb, var(--text-color, #0F172A) 10%, transparent);
+    background: rgba(148, 163, 184, 0.18);
     color: var(--eb-text);
 }
 
@@ -215,7 +376,7 @@ header[data-testid="stHeader"],
 /* Styled upload dropzone enhancement */
 [data-testid="stFileUploader"] {
     background: var(--eb-surface);
-    border: 1.5px dashed color-mix(in srgb, var(--eb-primary) 40%, var(--eb-border));
+    border: 1.5px dashed rgba(59, 130, 246, 0.45);
     border-radius: var(--eb-radius);
     padding: 1rem 1.15rem;
     box-shadow: var(--eb-shadow);
@@ -247,7 +408,7 @@ header[data-testid="stHeader"],
     height: 34px;
     border-radius: 9px;
     background: var(--eb-primary-soft);
-    color: var(--eb-primary);
+    color: var(--eb-primary-text);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -322,7 +483,7 @@ header[data-testid="stHeader"],
     margin: 0;
     font-size: 1.02rem;
     font-weight: 700;
-    color: var(--eb-danger);
+    color: var(--eb-danger-text);
 }
 
 .eb-error-body {
@@ -395,12 +556,12 @@ header[data-testid="stHeader"],
 }
 
 .eb-kpi-sub.is-ok {
-    color: var(--eb-success);
+    color: var(--eb-success-text);
     font-weight: 600;
 }
 
 .eb-kpi-sub.is-bad {
-    color: var(--eb-danger);
+    color: var(--eb-danger-text);
     font-weight: 600;
 }
 
@@ -418,7 +579,7 @@ header[data-testid="stHeader"],
     font-size: 0.76rem;
     font-weight: 700;
     background: var(--eb-warning-bg);
-    color: var(--eb-warning);
+    color: var(--eb-warning-text);
     border: 1px solid var(--eb-warning-border);
 }
 
@@ -480,10 +641,10 @@ header[data-testid="stHeader"],
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
-</style>
 """
 
 
-def load_styles() -> None:
+def load_styles(theme: str = "dark") -> None:
     """Inject offline CSS rules into the Streamlit page once per run."""
-    st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+    palette_css = _LIGHT_THEME_CSS if theme.lower() == "light" else _DARK_THEME_CSS
+    st.markdown(f"<style>\n{palette_css}\n{_COMMON_CSS}\n</style>", unsafe_allow_html=True)
