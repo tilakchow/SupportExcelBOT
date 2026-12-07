@@ -1,4 +1,4 @@
-    """Fee Compare page — compares MAIN (long) vs SORTED (wide) fee workbooks."""
+"""Fee Compare page — compares MAIN (long) vs SORTED (wide) fee workbooks."""
 
 from __future__ import annotations
 
