@@ -205,6 +205,25 @@ header[data-testid="stHeader"],
     padding-bottom: 2.5rem !important;
 }
 
+/* Top navigation links */
+[data-testid="stPageLink-NavLink"] {
+    border: 1px solid var(--eb-border);
+    background-color: var(--eb-surface);
+    border-radius: 10px;
+    padding: 0.35rem 0.85rem !important;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+[data-testid="stPageLink-NavLink"]:hover {
+    border-color: var(--eb-primary);
+    background-color: var(--eb-primary-soft);
+}
+
+[data-testid="stPageLink-NavLink"][aria-current="page"] {
+    border-color: var(--eb-primary);
+    background-color: var(--eb-primary-soft);
+}
+
 /* Compact top bar for theme toggle */
 .eb-topbar-label {
     font-size: 0.78rem;
