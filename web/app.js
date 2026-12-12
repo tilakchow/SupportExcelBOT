@@ -18,25 +18,47 @@ function glyph(name){
 }
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=glyph(el.dataset.icon))
 function checklist(mode){
- $('checkTitle').textContent=mode?'How matching works':'What gets cleaned'
- $('checks').replaceChildren()
- const items=mode?[
- ['rows','Align student records','Fill admission numbers within each enrollment.'],
- ['compare','Match payments','Count each sorted payment only once.'],
- ['file','Export unmatched rows','Keep the original Main workbook styling.']
- ]:[
- ['rows','Merged cells','Expand merged rows and fill missing admission numbers.'],
- ['wand','Fee names & dates','Remove extra prefixes and standardize receipt dates.'],
- ['check','Amount verification','Compare totals before and after cleaning.']
- ]
- for(const [shape,title,copy] of items){
-   const item=node('div','',$('checks'),'item')
-   node('i','',item).innerHTML=glyph(shape)
-   const block=node('div','',item)
-   node('strong',title,block)
-   node('p',copy,block)
+ const area=$('checks')
+ area.replaceChildren()
+ $('checkTitle').textContent=mode?'How matching works':'Sample changes'
+ if(mode){
+   for(const [shape,title,copy] of [
+     ['rows','Group by enrollment','Fill missing admission numbers within the same enrollment.'],
+     ['compare','Match payments','Each payment in Sorted can match one Main row.'],
+     ['file','Review the difference','Download unmatched rows with their original formatting.']
+   ]){
+     const item=node('div','',area,'item')
+     node('i','',item).innerHTML=glyph(shape)
+     const block=node('div','',item)
+     node('strong',title,block)
+     node('p',copy,block)
+   }
+ }else{
+   const toggle=node('div','',area,'switch')
+   const before=node('button','Before',toggle)
+   const after=node('button','After',toggle)
+   const sample=node('div','',area,'exampleTable')
+   const entries=[
+    ['Admission no.','Blank','ADM001'],
+    ['Receipt date','15/06/2023','15-Jun-23'],
+    ['Fee head','Term Fee - TERM FEE 1','TERM FEE 1'],
+    ['Amount','30,000','30,000']
+   ]
+   function show(cleaned){
+     before.setAttribute('aria-pressed',!cleaned)
+     after.setAttribute('aria-pressed',cleaned)
+     sample.replaceChildren()
+     for(const [name,raw,clean] of entries){
+       const row=node('div','',sample,'entry')
+       node('span',name,row)
+       node('strong',cleaned?clean:raw,row,cleaned&&raw!==clean?'changed':'')
+     }
+   }
+   before.onclick=()=>show(false)
+   after.onclick=()=>show(true)
+   show(false)
  }
- $('tip').textContent=mode?'Use a long-format Main file and a wide-format Sorted file.':'Name your worksheet UPLOAD FEES or FEES UPLOAD.'
+ $('tip').textContent=mode?'Use a long-format Main file and a wide-format Sorted file.':'Your sheet must be named UPLOAD FEES or FEES UPLOAD.'
 }
 const icon='<i class="up">'+glyph('upload')+'</i>'
 function theme(day){
@@ -54,12 +76,16 @@ function node(tag,value,parent,cls=''){
   return el
 }
 function reset(){
+  $('workspace').hidden=false
+  document.querySelector('.hero').hidden=false
+  $('status').className=''
   URL.revokeObjectURL(url)
   $('results').hidden=true
   $('results').replaceChildren()
   $('status').textContent=''
 }
 function ready(){
+  document.querySelectorAll('.remove').forEach(btn=>btn.disabled=busy)
   $('example').disabled=busy
   $('run').disabled=busy||!files[0]||(compare&&!files[1])
   $('run').textContent=busy?'Processing…':compare?'Compare files  →':'Clean workbook  →'
@@ -73,18 +99,35 @@ function page(mode){
   $('clean').setAttribute('aria-pressed',!mode)
   $('compare').setAttribute('aria-pressed',mode)
   $('options').hidden=mode
-  document.querySelector('h1').textContent=mode?'Compare fee records':'Clean your fee sheet'
+  document.querySelector('h1').innerHTML=mode?'Compare <em>fee records.</em>':'Clean your <em>fee sheet.</em>'
   $('intro').textContent=mode?'Find unmatched payments across two workbooks.':'Fix formatting and verify totals before your ERP upload.'
   $('title').textContent=mode?'Upload workbooks':'Upload workbook'
   $('zones').replaceChildren()
   const labels=mode?['Main · Long format','Sorted · Wide format']:['Drop your Excel file here']
   const selectors=[]
   labels.forEach((label,i)=>{
-    const zone=node('label','',$('zones'),'zone')
+    const holder=node('div','',$('zones'),'holder')
+    const zone=node('label','',holder,'zone')
+    const remove=node('button','×',holder,'remove')
+    remove.hidden=true
+    remove.setAttribute('aria-label',mode?(i?'Remove Sorted file':'Remove Main file'):'Remove file')
+    remove.onclick=()=>{
+      files[i]=null
+      input.value=''
+      reset()
+      remove.hidden=true
+      name.textContent=label
+      hint.innerHTML=originalHint
+      zone.classList.remove('selected')
+      zone.firstElementChild.innerHTML=glyph('upload')
+      ready()
+      input.focus()
+    }
     zone.innerHTML=icon
     const name=node('strong',label,zone)
     const hint=node('span','',zone)
     hint.innerHTML=(mode?'Drop file or ':'or ')+'<b>browse files</b> &nbsp; · &nbsp; .xlsx'
+    const originalHint=hint.innerHTML
     const input=node('input','',zone)
     input.type='file'
     input.accept='.xlsx'
@@ -93,6 +136,8 @@ function page(mode){
       if(!file||busy)return
       reset()
       if(!/\.xlsx$/i.test(file.name)){
+        remove.hidden=true
+        $('status').className='error'
         $('status').textContent='Choose an Excel workbook ending in .xlsx.'
         zone.classList.remove('selected')
         zone.firstElementChild.innerHTML=glyph('upload')
@@ -100,6 +145,7 @@ function page(mode){
         name.textContent=label
         hint.textContent='Browse files · .xlsx'
       }else{
+        remove.hidden=false
         files[i]=file
         zone.classList.add('selected')
         zone.firstElementChild.innerHTML=glyph('file')
@@ -109,7 +155,7 @@ function page(mode){
       ready()
     }
     selectors.push(select)
-    input.onchange=()=>select(input.files[0])
+    input.onchange=()=>{select(input.files[0]);input.value=''}
     zone.ondragover=e=>{e.preventDefault();zone.classList.add('over')}
     zone.ondragleave=()=>zone.classList.remove('over')
     zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');select(e.dataTransfer.files[0])}
@@ -131,8 +177,8 @@ function page(mode){
   }
   ready()
 }
-$('clean').onclick=()=>{if(compare)page(false)}
-$('compare').onclick=()=>{if(!compare)page(true)}
+$('clean').onclick=()=>{if(compare)page(false);else if(!$("results").hidden)reset()}
+$('compare').onclick=()=>{if(!compare)page(true);else if(!$("results").hidden)reset()}
 $('fill').onchange=()=>{$('fields').hidden=!$('fill').checked}
 $('options').oninput=reset
 $('guide').onclick=()=>{
@@ -152,12 +198,14 @@ $('close').onclick=()=>$('help').parentElement.close()
 function finish(error){
   busy=false
   ready()
-  $('status').textContent=error||''
+  $('status').className=error?'error':''
+  $('status').textContent=error?error.replace(/^.*Error: /,''):''
 }
 $('run').onclick=async()=>{
   reset()
   busy=true
   ready()
+  $('status').className='processing'
   $('status').textContent='Processing on this device. The first run may take a moment.'
   try{
     const buffers=await Promise.all(files.map(file=>file.arrayBuffer()))
@@ -169,47 +217,91 @@ worker.onmessage=({data:{error,report:r,bytes}})=>{
   finish(error)
   if(error)return
   const panel=$('results')
+  $('workspace').hidden=true
+  document.querySelector('.hero').hidden=true
   panel.hidden=false
-  const row=node('div','',panel,'row')
-  node('h2',compare?'Comparison complete':r.amounts_match?'Fee totals match':'Check fee totals',row,!compare&&!r.amounts_match?'alert':'')
+  const toolbar=node('div','',panel,'row toolbar')
+  node('button','← Edit files',toolbar).onclick=()=>{reset();$('run').focus()}
+  node('button','Start over',toolbar).onclick=()=>{page(compare);window.scrollTo(0,0)}
+  const row=node('div','',panel,'row reportHead')
+  const title=node('div','',row)
+  const issues=compare?Object.entries(r).filter(([k])=>k.startsWith('unrecognized_')).flatMap(([k,v])=>v.map(name=>k.slice(13).replaceAll('_',' ')+' · '+name)):[...r.warnings]
+  if(!compare&&!r.amounts_match)issues.unshift('Amounts changed. Check totals before uploading to the ERP.')
+  node('h2',compare?'Comparison complete':r.amounts_match?'Fee totals match':'Check fee totals',title,!compare&&!r.amounts_match?'alert':'')
+  node('p',files.filter(Boolean).map(f=>f.name).join('  /  '),title)
   const link=node('a',compare?'Download unmatched rows ↓':'Download cleaned file ↓',row,'primary')
   link.href=url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
   link.download=files[0].name.slice(0,-5)+(compare?'_unmatched':'_cleaned')+'.xlsx'
   const metrics=node('div','',panel,'metrics')
+  const format=value=>String(value).replace(/^(-?)(\d+)(.*)$/,(_,sign,whole,rest)=>sign+BigInt(whole).toLocaleString('en-IN')+rest)
   for(const [key,val] of (compare?[['Main rows',r.total_main_rows],['Matches removed',r.matched_rows_removed],['Remaining',r.remaining_rows]]:[
     ['Cleaned rows',r.rows_after],['Students',r.unique_students_after],['Original total',r.total_amount_before_str],['Cleaned total',r.total_amount_after_str]])){
     const card=node('div','',metrics)
     node('span',key,card)
-    node('strong',val,card)
+    node('strong',format(val),card)
   }
-  function section(title,lines){
-    const details=node('details','',panel)
-    node('summary',title,details)
-    for(const line of lines)node('p',line,details)
-    return details
-  }
-  if(compare){
-    const names=Object.entries(r).filter(([k,v])=>k.startsWith('unrecognized_')&&v.length).map(([k,v])=>k.slice(13).replaceAll('_',' ')+' — '+v.join(', '))
-    section('Unrecognized names',names.length?names:['No unrecognized names.'])
-  }else{
-    section('Warnings ('+r.warnings.length+')',r.warnings.length?r.warnings:['No warnings.']).open=!!r.warnings.length
-    section('Cleaning details',Object.entries(r).filter(([k,v])=>!Array.isArray(v)&&!k.endsWith('_str')).map(([k,v])=>k.replaceAll('_',' ')+' — '+v))
-  }
-  const preview=section('Preview ('+r.preview_rows.length+')',[])
-  preview.open=true
-  if(r.preview_rows.length){
-    const table=node('table','',node('div','',preview,'scroll'))
-    const keys=Object.keys(r.preview_rows[0])
-    const header=node('tr','',table)
-    keys.forEach(k=>node('th',k,header))
-    for(const item of r.preview_rows){
-      const tr=node('tr','',table)
-      keys.forEach(k=>node('td',item[k]??'',tr))
+  const tabs=node('div','',panel,'tabs')
+  const content=node('div','',panel)
+  function tab(label){
+    const btn=node('button',label,tabs)
+    const body=node('div','',content)
+    btn.onclick=()=>{
+      for(const b of tabs.children)b.setAttribute('aria-pressed',btn===b)
+      for(const child of content.children)child.hidden=child!==body
     }
+    return [btn,body]
+  }
+  const [view,preview]=tab('Preview')
+  const [warn,list]=tab((compare?'Unrecognized':'Warnings')+' ('+issues.length+')')
+  if(issues.length)warn.className='alert'
+  for(const issue of issues.length?issues:['Nothing to flag.'])node('p',issue,list,'issue')
+  if(!compare){
+    const [,details]=tab('Changes')
+    for(const [key,value] of [
+      ['Source sheet',r.source_sheet_name],['Rows',r.rows_before+' → '+r.rows_after],
+      ['Students',r.unique_students_before+' → '+r.unique_students_after],
+      ['Empty rows removed',r.blank_rows_removed],['Ranges unmerged',r.merged_ranges_unmerged],
+      ['Fee names updated',r.fee_head_changed_count]
+    ]){
+      const line=node('div','',details,'entry')
+      node('span',key,line)
+      node('strong',value,line)
+    }
+  }
+  const rows=r.preview_rows
+  if(rows.length){
+    const tools=node('div','',preview,'row filters')
+    const count=node('span','',tools)
+    const search=node('input','',tools)
+    search.type='search'
+    search.placeholder='Search preview…'
+    search.setAttribute('aria-label','Search preview')
+    const table=node('table','',node('div','',preview,'scroll'))
+    const keys=Object.keys(rows[0])
+    const header=node('tr','',node('thead','',table))
+    keys.forEach(k=>node('th',k,header))
+    const body=node('tbody','',table)
+    const total=compare?r.remaining_rows:r.rows_after
+    const empty=node('p','No preview rows match this search.',preview)
+    search.oninput=()=>{
+      body.replaceChildren()
+      const q=search.value.trim().toLowerCase()
+      const visible=rows.filter(item=>Object.values(item).some(v=>String(v??'').toLowerCase().includes(q)))
+      count.textContent=q?visible.length+' of '+rows.length+' preview rows':'Showing '+rows.length+' of '+format(total)+' rows'
+      empty.hidden=visible.length>0
+      for(const item of visible){
+        const tr=node('tr','',body)
+        keys.forEach(k=>node('td',item[k]??'',tr))
+      }
+    }
+    search.oninput()
   }else node('p',compare?'All Main rows matched.':'No rows to preview.',preview)
-  node('button','Start over',panel).onclick=()=>{page(compare);window.scrollTo(0,0)}
-  panel.focus()
-  panel.scrollIntoView({block:'start'})
+  if(issues.length)warn.click()
+  else view.click()
+  window.scrollTo(0,0)
+  panel.focus({preventScroll:true})
 }
 page(false)
+
+
 
