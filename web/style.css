@@ -132,3 +132,4 @@ tbody tr:hover td{background:var(--drop)}
 }
 @media(max-width:380px){.hero img{display:none}.hero p,h1{max-width:100%}#example i{display:none}}
 
+@media(max-width:540px){.kicker{letter-spacing:1px;font-size:9px;gap:5px}.kicker span{width:12px}}
