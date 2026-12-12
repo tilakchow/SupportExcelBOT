@@ -2,12 +2,6 @@
 *{box-sizing:border-box}
 body{--bg:#0b1224;--card:#121d34;--fg:#f2f6ff;--sub:#b3c5dd;--line:#293b57;--accent:#baafff;--soft:#262549;--drop:#151f3c;--stroke:#6e72b8;--mint:#69e6bb;--mintbg:#163932;--warn:#ffc579;--surface:#1c2946;color-scheme:dark;margin:0;background:var(--bg);color:var(--fg);font:15px DM,sans-serif;isolation:isolate}
 .day{--bg:white;--card:#fff;--fg:#091b35;--sub:#47627b;--line:#e2e9f1;--accent:#5033e9;--soft:#eeebff;--drop:#fafbff;--stroke:#a79af5;--mint:#007d58;--mintbg:#dcf9ed;--warn:#a5440b;--surface:#f5f8fc;color-scheme:light}
-.art{position:absolute;inset:0 0 auto;height:clamp(420px,39vw,645px);overflow:hidden;pointer-events:none;z-index:-1}
-.art:before{content:'';position:absolute;top:-5%;right:0;width:min(62%,1060px);height:100%;background:url(ribbon.svg) center/100% 100% no-repeat;transform-origin:top right;animation:drift 14s ease-in-out infinite alternate}
-@keyframes drift{to{transform:scale(1.065,1.09) skewX(-3deg)}}
-@media(prefers-reduced-motion:reduce){.art:before{animation:none}}
-body:not(.day) .art{opacity:.58}
-body:has(#results:not([hidden])) .art{height:225px;mask-image:linear-gradient(black,transparent)}
 .wrap{width:min(1136px,92%);margin:auto}
 header{border-bottom:1px solid #71829b33}
 main{border-inline:1px solid #8195b221}
@@ -182,3 +176,15 @@ button,.primary{transition:box-shadow .18s}
 @keyframes reveal{from{transform:translateY(3px);opacity:.45}}
 }
 
+
+/* Restore the emerald background while keeping the current content and controls. */
+body{--bg:#0e1918;--card:#162422;--surface:#1a2a28}
+.day{--bg:#f6f7f4;--card:#fff;--surface:#f5f8f6}
+header{background:var(--card)}
+main{border:0}
+.hero{isolation:isolate;position:relative;overflow:hidden;border-radius:23px;margin:28px 0 22px;background:radial-gradient(ellipse at 80% 40%,#106554,transparent 47%),linear-gradient(115deg,#062d2a,#054539);color:white}
+.hero .kicker{color:#d1e7e0}
+.hero .kicker i{color:#b6f4db}
+.hero p{color:#b7e7d8}
+.waves{position:absolute;inset:0;width:100%;height:100%;stroke:#87eac445;fill:none;stroke-width:.8;mask-image:linear-gradient(90deg,transparent 14%,black 70%);z-index:-1}
+@media(max-width:760px){.hero{margin:16px 0}}
