@@ -1,14 +1,51 @@
 const $=id=>document.getElementById(id)
 const worker=new Worker('worker.js')
 let compare=false, files=[], url, busy=false
-const icon='<svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M28 36h8a10 10 0 0 0 0-20A14 14 0 0 0 9 19a9 9 0 0 0 2 17h9M24 42V21m-8 8 8-8 8 8"/></svg>'
+const shapes={
+  wand:'M4 20l-1-1L15 7l2 2L5 21zM12 10l2 2M6 2v6M3 5h6M19 13v6M16 16h6M18 2v3M16.5 3.5h3',
+  compare:'M3 7h18l-4-4M21 17H3l4 4',
+  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  play:'M8 5v14l11-7z',
+  bank:'M2 9l10-6 10 6H2M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20',
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.5',
+  rows:'M3 4h18v16H3zM3 10h18M3 15h18M10 10v10',
+  check:'M4 13l5 5L20 6',
+  file:'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4',
+  upload:'M12 16V3M6 9l6-6 6 6M3 15v5h18v-5'
+}
+function glyph(name){
+ return '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+shapes[name]+'"/></svg>'
+}
+document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=glyph(el.dataset.icon))
+function checklist(mode){
+ $('checkTitle').textContent=mode?'How matching works':'What gets cleaned'
+ $('checks').replaceChildren()
+ const items=mode?[
+ ['rows','Align student records','Fill admission numbers within each enrollment.'],
+ ['compare','Match payments','Count each sorted payment only once.'],
+ ['file','Export unmatched rows','Keep the original Main workbook styling.']
+ ]:[
+ ['rows','Merged cells','Expand merged rows and fill missing admission numbers.'],
+ ['wand','Fee names & dates','Remove extra prefixes and standardize receipt dates.'],
+ ['check','Amount verification','Compare totals before and after cleaning.']
+ ]
+ for(const [shape,title,copy] of items){
+   const item=node('div','',$('checks'),'item')
+   node('i','',item).innerHTML=glyph(shape)
+   const block=node('div','',item)
+   node('strong',title,block)
+   node('p',copy,block)
+ }
+ $('tip').textContent=mode?'Use a long-format Main file and a wide-format Sorted file.':'Name your worksheet UPLOAD FEES or FEES UPLOAD.'
+}
+const icon='<i class="up">'+glyph('upload')+'</i>'
 function theme(day){
   document.body.classList.toggle('day',day)
   $('theme').innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">'+(day?'<path d="M21 13A9 9 0 1 1 11 3Q8 16 21 13Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>')+'</svg>'
-  landscape()
+
 }
-theme(localStorage.theme==='day')
-$('theme').onclick=()=>{theme(!document.body.classList.contains('day'));localStorage.theme=document.body.className}
+theme(localStorage.theme!=='dark')
+$('theme').onclick=()=>{theme(!document.body.classList.contains('day'));localStorage.theme=document.body.className||'dark'}
 function node(tag,value,parent,cls=''){
   const el=document.createElement(tag)
   el.className=cls
@@ -23,22 +60,25 @@ function reset(){
   $('status').textContent=''
 }
 function ready(){
+  $('example').disabled=busy
   $('run').disabled=busy||!files[0]||(compare&&!files[1])
   $('run').textContent=busy?'Processing…':compare?'Compare files  →':'Clean workbook  →'
   document.querySelectorAll('input,nav button').forEach(el=>el.disabled=busy)
 }
 function page(mode){
   compare=mode
+  checklist(mode)
   reset()
   files=[]
   $('clean').setAttribute('aria-pressed',!mode)
   $('compare').setAttribute('aria-pressed',mode)
   $('options').hidden=mode
-  document.querySelector('h1').textContent=mode?'Compare fees':'Clean fee sheets'
-  $('intro').textContent=mode?'Match payments and find missing entries.':'Get your Excel workbook ready for ERP upload.'
+  document.querySelector('h1').textContent=mode?'Compare fee records':'Clean your fee sheet'
+  $('intro').textContent=mode?'Find unmatched payments across two workbooks.':'Fix formatting and verify totals before your ERP upload.'
   $('title').textContent=mode?'Upload workbooks':'Upload workbook'
   $('zones').replaceChildren()
   const labels=mode?['Main · Long format','Sorted · Wide format']:['Drop your Excel file here']
+  const selectors=[]
   labels.forEach((label,i)=>{
     const zone=node('label','',$('zones'),'zone')
     zone.innerHTML=icon
@@ -54,21 +94,41 @@ function page(mode){
       reset()
       if(!/\.xlsx$/i.test(file.name)){
         $('status').textContent='Choose an Excel workbook ending in .xlsx.'
+        zone.classList.remove('selected')
+        zone.firstElementChild.innerHTML=glyph('upload')
         files[i]=null
         name.textContent=label
         hint.textContent='Browse files · .xlsx'
       }else{
         files[i]=file
+        zone.classList.add('selected')
+        zone.firstElementChild.innerHTML=glyph('file')
         name.textContent=file.name
         hint.textContent=(mode?label+' · ':'')+Math.ceil(file.size/1024)+' KB · Click to replace'
       }
       ready()
     }
+    selectors.push(select)
     input.onchange=()=>select(input.files[0])
     zone.ondragover=e=>{e.preventDefault();zone.classList.add('over')}
     zone.ondragleave=()=>zone.classList.remove('over')
     zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');select(e.dataTransfer.files[0])}
   })
+  $('example').onclick=async()=>{
+    const sampleNames=mode?['main','sorted']:['sample']
+    busy=true
+    ready()
+    try{
+      const samples=await Promise.all(sampleNames.map(async name=>{
+        const res=await fetch(name+'.xlsx')
+        if(!res.ok)throw Error('Sample unavailable.')
+        return new File([await res.blob()],name+'.xlsx')
+      }))
+      busy=false
+      samples.forEach((f,i)=>selectors[i](f))
+      $('status').textContent='Sample data loaded. Run the tool to see the results.'
+    }catch(err){finish(err.message)}
+  }
   ready()
 }
 $('clean').onclick=()=>{if(compare)page(false)}
@@ -152,3 +212,4 @@ worker.onmessage=({data:{error,report:r,bytes}})=>{
   panel.scrollIntoView({block:'start'})
 }
 page(false)
+
