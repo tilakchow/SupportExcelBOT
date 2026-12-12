@@ -99,8 +99,8 @@ function page(mode){
   $('clean').setAttribute('aria-pressed',!mode)
   $('compare').setAttribute('aria-pressed',mode)
   $('options').hidden=mode
-  document.querySelector('h1').textContent=mode?'Compare fee records.':'Clean your fee sheet.'
-  $('intro').textContent=mode?'Find unmatched payments.':'Verify totals before ERP upload.'
+  document.querySelector('h1').innerHTML=mode?'Compare <em>fee records.</em>':'Clean your <em>fee sheet.</em>'
+  $('intro').textContent=mode?'Find unmatched payments across two workbooks.':'Fix formatting and verify totals before your ERP upload.'
   $('title').textContent=mode?'Upload workbooks':'Upload workbook'
   $('zones').replaceChildren()
   const labels=mode?['Main · Long format','Sorted · Wide format']:['Drop your Excel file here']
