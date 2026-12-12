@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "pyodide": "0.29.3"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}
