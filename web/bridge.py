@@ -3,7 +3,7 @@ import gc
 import json
 from dataclasses import fields
 
-from core.cleaner import clean_workbook
+from core.cleaner import MultipleFeeSheets, clean_workbook
 from core.fee_compare_logic import compare_workbooks
 
 
@@ -17,9 +17,12 @@ def process(job):
                   if f.name != "output_bytes"}
     else:
         account = job.account.strip()
-        output, report = clean_workbook(
-            raw, fill_bank_details=job.fill,
-            account_number=int(account) if account.isdigit() else account or None,
-            bank_name=job.bank.strip() or None,
-        )
+        try:
+            output, report = clean_workbook(
+                raw, fill_bank_details=job.fill, sheet_name=job.sheet or None,
+                account_number=int(account) if account.isdigit() else account or None,
+                bank_name=job.bank.strip() or None,
+            )
+        except MultipleFeeSheets as exc:
+            return json.dumps({"choices": exc.names})
     return json.dumps(report, default=str)

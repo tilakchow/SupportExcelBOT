@@ -58,7 +58,7 @@ function checklist(mode){
    after.onclick=()=>show(true)
    show(false)
  }
- $('tip').textContent=mode?'Use a long-format Main file and a wide-format Sorted file.':'Your sheet must be named UPLOAD FEES or FEES UPLOAD.'
+ $('tip').textContent=mode?'Use a long-format Main file and a wide-format Sorted file.':'Any sheet name works. ExcelBOT detects fee columns in row 1.'
 }
 const icon='<i class="up">'+glyph('upload')+'</i>'
 function theme(day){
@@ -84,14 +84,21 @@ function reset(){
   $('results').replaceChildren()
   $('status').textContent=''
 }
+function clearSheet(){
+  $('sheet').replaceChildren()
+  $('sheetPicker').hidden=true
+}
+$('sheet').onchange=ready
 function ready(){
+  $('sheet').disabled=busy
   document.querySelectorAll('.remove').forEach(btn=>btn.disabled=busy)
   $('example').disabled=busy
-  $('run').disabled=busy||!files[0]||(compare&&!files[1])
+  $('run').disabled=busy||!files[0]||(compare&&!files[1])||(!$('sheetPicker').hidden&&!$('sheet').value)
   $('run').textContent=busy?'Processing…':compare?'Compare files  →':'Clean workbook  →'
   document.querySelectorAll('input,nav button').forEach(el=>el.disabled=busy)
 }
 function page(mode){
+  clearSheet()
   compare=mode
   checklist(mode)
   reset()
@@ -113,6 +120,7 @@ function page(mode){
     remove.setAttribute('aria-label',mode?(i?'Remove Sorted file':'Remove Main file'):'Remove file')
     remove.onclick=()=>{
       files[i]=null
+      clearSheet()
       input.value=''
       reset()
       remove.hidden=true
@@ -134,6 +142,7 @@ function page(mode){
     input.setAttribute('aria-label',label)
     function select(file){
       if(!file||busy)return
+      clearSheet()
       reset()
       if(!/\.xlsx$/i.test(file.name)){
         remove.hidden=true
@@ -188,7 +197,7 @@ $('guide').onclick=()=>{
     'Sorted needs one row per receipt, with fee columns between RecStatus and Total.',
     'Each payment can match once. The export keeps unmatched Main rows.'
   ]:[
-    'Choose an .xlsx file with a sheet named UPLOAD FEES or FEES UPLOAD.',
+    'Any worksheet name works. If several sheets match, choose the one to clean.',
     'Keep the header row, including AdmissionNo, ReceiptDate, FeeHeadName and Amount. Leave merged cells and blank separators in place.',
     'ExcelBOT fills merged cells, cleans fee names and checks totals. Review warnings before uploading to your ERP.'
   ])node('p',line,$('help'))
@@ -209,13 +218,21 @@ $('run').onclick=async()=>{
   $('status').textContent='Processing on this device. The first run may take a moment.'
   try{
     const buffers=await Promise.all(files.map(file=>file.arrayBuffer()))
-    worker.postMessage({compare,first:new Uint8Array(buffers[0]),second:new Uint8Array(buffers[1]),fill:$('fill').checked,account:$('account').value,bank:$('bank').value},buffers)
+    worker.postMessage({compare,sheet:$('sheet').value,first:new Uint8Array(buffers[0]),second:new Uint8Array(buffers[1]),fill:$('fill').checked,account:$('account').value,bank:$('bank').value},buffers)
   }catch(e){finish(e.message)}
 }
 worker.onerror=()=>finish('Could not start Excel tools. Reload and try again.')
 worker.onmessage=({data:{error,report:r,bytes}})=>{
   finish(error)
   if(error)return
+  if(r.choices){
+    $('sheet').replaceChildren(new Option('Select a worksheet',''))
+    for(const name of r.choices)$('sheet').add(new Option(name,name))
+    $('sheetPicker').hidden=false
+    ready()
+    $('sheet').focus()
+    return
+  }
   const panel=$('results')
   $('workspace').hidden=true
   document.querySelector('.hero').hidden=true
@@ -228,7 +245,7 @@ worker.onmessage=({data:{error,report:r,bytes}})=>{
   const issues=compare?Object.entries(r).filter(([k])=>k.startsWith('unrecognized_')).flatMap(([k,v])=>v.map(name=>k.slice(13).replaceAll('_',' ')+' · '+name)):[...r.warnings]
   if(!compare&&!r.amounts_match)issues.unshift('Amounts changed. Check totals before uploading to the ERP.')
   node('h2',compare?'Comparison complete':r.amounts_match?'Fee totals match':'Check fee totals',title,!compare&&!r.amounts_match?'alert':'')
-  node('p',files.filter(Boolean).map(f=>f.name).join('  /  '),title)
+  node('p',compare?files.map(f=>f.name).join(' / '):files[0].name+' / '+r.source_sheet_name,title)
   const link=node('a',compare?'Download unmatched rows ↓':'Download cleaned file ↓',row,'primary')
   link.href=url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
   link.download=files[0].name.slice(0,-5)+(compare?'_unmatched':'_cleaned')+'.xlsx'

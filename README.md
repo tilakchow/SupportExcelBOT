@@ -28,7 +28,7 @@ Open [ExcelBOT](https://supportexcelbot.vercel.app/), choose a tool, and select 
 
 A receipt can span several fee heads. When Excel merges the receipt date or leaves the admission number blank on later rows, the ERP may receive incomplete records. ExcelBOT expands merged cells first, then fills admission numbers within each student block. A blank separator row stops the fill.
 
-1. Choose an `.xlsx` workbook with a sheet named `UPLOAD FEES` or `FEES UPLOAD`. Put the column headers in row 1. [View the sample workbook](web/sample.xlsx).
+1. Choose an `.xlsx` workbook. **Any sheet name works.** ExcelBOT looks for at least two of `AdmissionNo`, `ReceiptDate`, `FeeHeadName`, `ModeOfPayment`, and `Amount` in row 1. If several sheets match, choose which one to clean. [View the sample workbook](web/sample.xlsx).
 2. If you need to fill missing bank details for online or card payments, expand **Bank details** and check the account number and bank name.
 3. Select **Clean workbook**. Compare the original and cleaned totals, check student counts under **Changes**, and review **Warnings** for missing columns or ambiguous dates.
 4. Select **Download cleaned file** to save `<filename>_cleaned.xlsx`.

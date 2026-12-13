@@ -9,7 +9,7 @@ import time
 import openpyxl
 import pytest
 
-from core.cleaner import InvalidSheetError, SheetNotFoundError, clean_workbook
+from core.cleaner import InvalidSheetError, MultipleFeeSheets, SheetNotFoundError, clean_workbook
 from tests.make_sample import COLUMNS, build_synthetic_workbook_bytes
 
 
@@ -97,14 +97,34 @@ def test_synthetic_sample_cleaning_rules():
     assert ws.cell(2, 9).value is None
 
 
-def test_missing_target_sheet_raises_friendly_error():
+def test_arbitrary_sheet_name():
     raw_bytes = build_synthetic_workbook_bytes(sheet_name="RANDOM SHEET")
+    _, report = clean_workbook(raw_bytes)
+    assert report["source_sheet_name"] == "RANDOM SHEET"
+    assert report["total_amount_after"] == 116000
+
+
+def test_multiple_sheets_and_unrelated_first_tab():
+    wb = openpyxl.Workbook()
+    wb.active.title = "UPLOAD FEES"
+    wb.active.append(["Notes", "Amount"])
+    buf = io.BytesIO()
+    wb.save(buf)
     with pytest.raises(SheetNotFoundError) as exc_info:
-        clean_workbook(raw_bytes)
-    msg = str(exc_info.value)
-    assert "UPLOAD FEES" in msg
-    assert "RANDOM SHEET" in msg
-    assert "Notes" in msg
+        clean_workbook(buf.getvalue())
+    assert "Row 1" in str(exc_info.value)
+    for title, amount in [("April", 100), ("May", 200)]:
+        ws = wb.create_sheet(title)
+        ws.append(["AdmissionNo", "Amount"])
+        ws.append(["A1", amount])
+        buf = io.BytesIO()
+        wb.save(buf)
+        if title == "April":
+            assert clean_workbook(buf.getvalue())[1]["source_sheet_name"] == title
+    with pytest.raises(MultipleFeeSheets) as choices:
+        clean_workbook(buf.getvalue())
+    assert choices.value.names == ["April", "May"]
+    assert clean_workbook(buf.getvalue(), sheet_name="May")[1]["total_amount_after"] == 200
 
 
 def test_case_space_insensitive_sheet_and_shuffled_headers():

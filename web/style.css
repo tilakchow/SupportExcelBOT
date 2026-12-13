@@ -1,5 +1,7 @@
 @font-face{font-family:DM;src:url(dm.woff2);font-weight:100 1000;font-display:swap}
 *{box-sizing:border-box}
+#sheetPicker{display:block;margin:12px 0;font-weight:600}
+#sheet{display:block;width:100%;padding:10px;margin-top:6px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);font:inherit}
 body{--bg:#0e1918;--card:#162422;--fg:#eefcf6;--sub:#a3bbb4;--line:#2d433f;--accent:#7fe8bc;--soft:#1d4036;--drop:#122e28;--stroke:#518675;--mint:var(--accent);--mintbg:var(--soft);--warn:#ffc579;color-scheme:dark;margin:0;background:var(--bg);color:var(--fg);font:15px DM,sans-serif}
 .day{--bg:#f6f7f4;--card:#fff;--fg:#112925;--sub:#5c706c;--line:#dfe5e1;--accent:#00684e;--soft:#ddf5e9;--drop:#f5fcf8;--stroke:#88beaa;--warn:#ab4802;color-scheme:light}
 .wrap{width:min(1120px,92%);margin:auto}

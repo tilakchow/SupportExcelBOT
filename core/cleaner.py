@@ -23,7 +23,7 @@ from core.validators import (
     validate_headers,
 )
 
-TARGET_SHEET_ALIASES: frozenset[str] = frozenset({"upload fees", "fees upload"})
+FEE_HEADERS = {"admissionno", "receiptdate", "feeheadname", "modeofpayment", "amount"}
 ONLINE_PAYMENT_MODES: frozenset[str] = frozenset(
     {
         "neft/rtgs/upi payments",
@@ -46,7 +46,13 @@ _DEFAULT_DATA_BORDER = Border(
 
 
 class SheetNotFoundError(ValueError):
-    """Raised when no matching UPLOAD FEES / FEES UPLOAD sheet exists."""
+    """Raised when no fee worksheet can be identified."""
+
+
+class MultipleFeeSheets(ValueError):
+    def __init__(self, names: list[str]):
+        self.names = names
+        super().__init__("Choose which fee sheet to clean.")
 
 
 class InvalidSheetError(ValueError):
@@ -65,14 +71,24 @@ class _ColumnStyleTemplate:
     width: float | None
 
 
-def _find_target_sheet_name(sheet_names: list[str]) -> str:
-    """Find 'UPLOAD FEES' or 'FEES UPLOAD' matching case-insensitively and ignoring extra spaces."""
-    for name in sheet_names:
-        if normalize_label(name) in TARGET_SHEET_ALIASES:
-            return name
-    available = ", ".join(repr(s) for s in sheet_names) or "(none)"
+def _find_target_sheet_name(sheets: list[Worksheet], selected: str | None) -> str:
+    """Identify fee data from row one without relying on tab names or order."""
+    candidates = []
+    for sheet in sheets:
+        headers = {normalize_label(cell.value) for cell in sheet[1]}
+        if len(headers & FEE_HEADERS) >= 2:
+            candidates.append(sheet)
+    populated = [sheet for sheet in candidates if sheet.max_row > 1]
+    names = [sheet.title for sheet in (populated or candidates)]
+    if selected in names:
+        return selected
+    if len(names) == 1:
+        return names[0]
+    if names:
+        raise MultipleFeeSheets(names)
+    available = ", ".join(repr(s.title) for s in sheets) or "(none)"
     raise SheetNotFoundError(
-        f"Could not find an 'UPLOAD FEES' or 'FEES UPLOAD' sheet. "
+        "Row 1 needs at least two of AdmissionNo, ReceiptDate, FeeHeadName, ModeOfPayment or Amount. "
         f"Available sheets: {available}"
     )
 
@@ -204,6 +220,7 @@ def clean_workbook(
     account_number: int | str | None = 6001037593,
     bank_name: str | None = "ICICI Bank",
     date_number_format: str = "dd-mmm-yy",
+    sheet_name: str | None = None,
 ) -> tuple[bytes, dict[str, Any]]:
     """Clean an Excel fee-upload workbook in memory and return (cleaned_bytes, report).
 
@@ -217,7 +234,7 @@ def clean_workbook(
     except Exception as exc:
         raise InvalidSheetError(f"Could not read .xlsx workbook: {exc}") from exc
 
-    target_sheet_name = _find_target_sheet_name(wb.sheetnames)
+    target_sheet_name = _find_target_sheet_name(wb.worksheets, sheet_name)
     ws = wb[target_sheet_name]
 
     if ws.max_row < 1 or ws.max_column < 1:

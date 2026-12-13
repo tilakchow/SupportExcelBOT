@@ -7,7 +7,7 @@ from typing import Any
 
 import streamlit as st
 
-from core.cleaner import InvalidSheetError, SheetNotFoundError, clean_workbook
+from core.cleaner import InvalidSheetError, MultipleFeeSheets, SheetNotFoundError, clean_workbook
 from ui.components import (
     render_details_tab,
     render_empty_state_features,
@@ -46,7 +46,7 @@ uploaded_file = st.file_uploader(
     "Upload raw fee workbook (.xlsx)",
     type=["xlsx"],
     key=f"fee_uploader_{st.session_state['uploader_key']}",
-    help="Drag and drop or browse for an .xlsx workbook containing 'UPLOAD FEES' or 'FEES UPLOAD'.",
+    help="Any sheet name works. Put the fee column headers in row 1.",
 )
 
 with st.expander("Advanced options", expanded=False):
@@ -75,6 +75,13 @@ if uploaded_file is None:
     st.stop()
 
 raw_bytes = uploaded_file.getvalue()
+file_id = uploaded_file.file_id
+sheet_name = None
+if st.session_state.get("fee_choices_id") == file_id:
+    sheet_name = st.selectbox("Choose a fee sheet", st.session_state.fee_choices,
+                              index=None, key=f"sheet_{file_id}")
+    if sheet_name is None:
+        st.stop()
 original_stem = Path(uploaded_file.name).stem
 output_filename = f"{original_stem}_cleaned.xlsx"
 
@@ -85,6 +92,7 @@ parsed_account_number: int | str | None = (
 parsed_bank_name = bank_name_input.strip() or None
 
 cache_signature = (
+    sheet_name,
     uploaded_file.name,
     len(raw_bytes),
     hash(raw_bytes),
@@ -102,6 +110,7 @@ if cached is None or cached.get("signature") != cache_signature:
             st.write("Unmerging cells, filling student blocks, and cleaning FeeHeadName...")
             cleaned_bytes, report = clean_workbook(
                 raw_bytes,
+                sheet_name=sheet_name,
                 fill_bank_details=fill_bank_details,
                 account_number=parsed_account_number,
                 bank_name=parsed_bank_name,
@@ -114,6 +123,10 @@ if cached is None or cached.get("signature") != cache_signature:
                 "report": report,
                 "error": None,
             }
+        except MultipleFeeSheets as exc:
+            st.session_state.fee_choices_id = file_id
+            st.session_state.fee_choices = exc.names
+            st.rerun()
         except (SheetNotFoundError, InvalidSheetError) as exc:
             status.update(label="Workbook check failed", state="error", expanded=False)
             st.session_state["last_result"] = {
@@ -137,7 +150,7 @@ if result_state.get("error"):
     render_error_card(
         title=err_title,
         error_message=err_msg,
-        hint="Ensure your workbook contains a sheet named 'UPLOAD FEES' or 'FEES UPLOAD' with a valid header row, then try again.",
+        hint="Check the fee column headers in row 1. The sheet can have any name.",
     )
     with st.container(horizontal=True, horizontal_alignment="right"):
         st.button("Clean another file", icon=":material/refresh:", on_click=_reset_session)

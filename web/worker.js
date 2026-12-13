@@ -25,6 +25,7 @@ onmessage=async ({data})=>{
     py=await engine
     py.globals.set('job',data)
     const report=JSON.parse(py.runPython('process(job)'))
+    if(report.choices) return postMessage({report})
     const output=py.globals.get('output')
     const bytes=output.toJs()
     output.destroy()
